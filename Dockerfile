@@ -1,12 +1,20 @@
 FROM node:22-bookworm-slim
 
+ARG YTDLP_VERSION=latest
+
 # ffmpeg/ffprobe for the MP3 conversion, ca-certificates for yt-dlp downloads.
-# yt-dlp itself is the self-contained Linux binary (always the latest release).
+# yt-dlp is the self-contained Linux binary; the nightly maintenance job rebuilds
+# this image with YTDLP_VERSION=<latest tag>.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg ca-certificates curl \
-    && rm -rf /var/lib/apt/lists/* \
-    && curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux \
-       -o /usr/local/bin/yt-dlp \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN if [ "$YTDLP_VERSION" = "latest" ]; then \
+        URL="https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux"; \
+    else \
+        URL="https://github.com/yt-dlp/yt-dlp/releases/download/${YTDLP_VERSION}/yt-dlp_linux"; \
+    fi \
+    && curl -fsSL "$URL" -o /usr/local/bin/yt-dlp \
     && chmod +x /usr/local/bin/yt-dlp \
     && yt-dlp --version
 

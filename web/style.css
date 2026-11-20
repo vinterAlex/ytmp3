@@ -249,6 +249,12 @@ select {
 
 footer { color: #7b8499; font-size: 12.5px; line-height: 1.65; text-align: center; padding: 0 8px; }
 footer p { margin: 0; }
+.maint { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 8px; font-size: 11.5px; color: #7b8499; }
+.maint .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: 0 0 auto; }
+.maint.bad { color: #ffb4b4; }
+.maint.bad .dot { background: var(--err); }
+.maint.warn { color: #e8c483; }
+.maint.warn .dot { background: #f5b544; }
 .inline-link { border: 0; background: none; padding: 0; color: #a9b2c8; text-decoration: underline; text-underline-offset: 3px; font-size: inherit; }
 .inline-link:hover { color: var(--text); }
 

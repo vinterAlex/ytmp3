@@ -19,7 +19,7 @@ async function startServer(t, options = {}) {
     await new Promise((resolve) => server.close(resolve));
     await fs.rm(dir, { recursive: true, force: true });
   });
-  return { base, app };
+  return { base, app, dir };
 }
 
 test('GET /api/health reports the binaries', async (t) => {
@@ -59,6 +59,40 @@ test('POST /api/convert validates quality and URL', async (t) => {
     body: JSON.stringify({ url: 'https://youtu.be/dQw4w9WgXcQ', quality: '999' }),
   });
   assert.equal(badQuality.status, 400);
+});
+
+test('GET /api/maintenance reports the last nightly run', async (t) => {
+  const probe = await fs.mkdtemp(path.join(os.tmpdir(), 'ytmp3-maint-'));
+  const maintenanceFile = path.join(probe, 'maintenance.json');
+  t.after(() => fs.rm(probe, { recursive: true, force: true }));
+
+  const { base } = await startServer(t, { maintenanceFile });
+
+  const never = await fetch(`${base}/api/maintenance`);
+  assert.equal(never.status, 200);
+  assert.equal((await never.json()).status, 'never');
+
+  const lastRun = {
+    status: 'ok',
+    checkedAt: '2026-11-21T04:00:00Z',
+    ytdlp: '2026.11.20',
+    latestYtdlp: '2026.11.20',
+    action: 'checked',
+    selftest: 'passed',
+    error: null,
+  };
+  await fs.writeFile(maintenanceFile, JSON.stringify(lastRun));
+
+  const fresh = await fetch(`${base}/api/maintenance`);
+  const body = await fresh.json();
+  assert.equal(body.status, 'ok');
+  assert.equal(body.ytdlp, '2026.11.20');
+  assert.equal(body.action, 'checked');
+
+  const health = await fetch(`${base}/api/health`);
+  const healthBody = await health.json();
+  assert.equal(healthBody.maintenance.status, 'ok');
+  assert.equal(healthBody.maintenance.checkedAt, '2026-11-21T04:00:00Z');
 });
 
 test('unknown jobs return 404 JSON', async (t) => {

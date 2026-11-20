@@ -25,6 +25,8 @@ export function createApp({
   downloadDir = process.env.DOWNLOAD_DIR || path.join(projectRoot, 'downloads'),
   basePath = process.env.BASE_PATH || '',
   webDir = path.join(projectRoot, 'web'),
+  maintenanceFile =
+    process.env.MAINTENANCE_FILE || path.join(downloadDir, '..', 'maintenance.json'),
 } = {}) {
   const base = normalizeBasePath(basePath);
   const manager = new JobManager({ downloadDir });
@@ -36,6 +38,21 @@ export function createApp({
 
   // ---------------------------------------------------------------- helpers
   const asyncRoute = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+  /**
+   * Result of the nightly maintenance run (written by scripts/nightly-maintenance.sh).
+   * Missing/unreadable file means the job has never run.
+   */
+  async function readMaintenance() {
+    try {
+      const raw = await fs.readFile(maintenanceFile, 'utf8');
+      const data = JSON.parse(raw);
+      if (!data || typeof data !== 'object') throw new Error('invalid status file');
+      return { status: 'never', ...data };
+    } catch {
+      return { status: 'never', checkedAt: null };
+    }
+  }
 
   let versionCache = { at: 0, data: null };
   async function binariesReport() {
@@ -84,7 +101,23 @@ export function createApp({
     '/health',
     asyncRoute(async (_req, res) => {
       const report = await binariesReport();
-      res.status(report.ok ? 200 : 503).json(report);
+      const maintenance = await readMaintenance();
+      res.status(report.ok ? 200 : 503).json({
+        ...report,
+        maintenance: {
+          status: maintenance.status,
+          checkedAt: maintenance.checkedAt || null,
+          action: maintenance.action || null,
+        },
+      });
+    }),
+  );
+
+  api.get(
+    '/maintenance',
+    asyncRoute(async (_req, res) => {
+      res.set('cache-control', 'no-store');
+      res.json(await readMaintenance());
     }),
   );
 

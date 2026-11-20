@@ -358,7 +358,44 @@ $("quality-hint").addEventListener("click", () => {
     "Quality set to 192 kbps — same audible result for most YouTube audio, smaller files.";
 });
 
+/* --------------------------------------------------------------- maintenance */
+async function loadMaintenance() {
+  const el = $("maint");
+  try {
+    const res = await fetch(api("api/maintenance"), { cache: "no-store" });
+    if (!res.ok) return;
+    const m = await res.json();
+    if (!m.checkedAt) return;
+
+    const when = new Date(m.checkedAt);
+    const stamp = Number.isNaN(when.getTime())
+      ? ""
+      : when.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    const good = m.status === "ok";
+    const warn = m.status === "degraded";
+
+    const dot = document.createElement("span");
+    dot.className = "dot";
+    const text = document.createElement("span");
+    text.textContent = [
+      `Daily self-check ${good ? "OK" : warn ? "degraded" : "failed"}`,
+      stamp,
+      m.ytdlp ? `yt-dlp ${m.ytdlp}` : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+    el.replaceChildren(dot, text);
+    el.classList.toggle("warn", warn);
+    el.classList.toggle("bad", !good && !warn);
+    show(el);
+  } catch {
+    /* status line is optional */
+  }
+}
+
 renderHistory();
+loadMaintenance();
 if (localStorage.getItem(HIDE_HINT_KEY)) {
   $("quality-hint").closest("p").textContent =
     "Files are stored on your server for 6 hours, then cleaned up automatically.";

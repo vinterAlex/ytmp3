@@ -1,0 +1,15 @@
+[Unit]
+Description=ytmp3 nightly self-test and yt-dlp update
+Documentation=https://github.com/vinterAlex/ytmp3
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/vinteralex24/docker/ytmp3
+ExecStart=/usr/bin/bash /home/vinteralex24/docker/ytmp3/scripts/nightly-maintenance.sh
+TimeoutStartSec=1800
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

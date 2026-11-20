@@ -87,14 +87,14 @@ Local run on Windows 11 / Node 22:
 
 ```
 # npm test
-# tests 15 / pass 15 / fail 0   (9 unit + 6 server)
+# tests 16 / pass 16 / fail 0   (9 unit + 7 server)
 
 # npm run test:integration
 ok 1 - converts a real YouTube video to a 320 kbps MP3 through the API
 # pass 1 / fail 0
 
 # npm run test:all
-# tests 16 / pass 16 / fail 0
+# tests 17 / pass 17 / fail 0
 ```
 
 The integration test uses ["Me at the zoo"](https://www.youtube.com/watch?v=jNQXAC9IVRw)
@@ -106,7 +106,8 @@ The integration test uses ["Me at the zoo"](https://www.youtube.com/watch?v=jNQX
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/health` | yt-dlp + ffmpeg versions |
+| `GET` | `/api/health` | yt-dlp + ffmpeg versions, last maintenance summary |
+| `GET` | `/api/maintenance` | last nightly check (`ok` / `degraded` / `failed`) |
 | `POST` | `/api/info` | `{url}` → title, thumbnail, duration, channel |
 | `POST` | `/api/convert` | `{url, quality, meta?}` → `202` + job |
 | `GET` | `/api/jobs/:id` | job status / progress |
@@ -138,8 +139,8 @@ changes. Host port **6681** was chosen because 6680 is already the lottery app o
 
 ### Updating yt-dlp
 
-YouTube changes its player constantly; yt-dlp is the thing that breaks first. Rebuild the
-image (the Dockerfile always pulls the latest release):
+YouTube changes its player constantly; yt-dlp is the thing that breaks first. This is
+handled automatically every morning (see below), but a manual rebuild always works:
 
 ```bash
 cd /home/vinteralex24/docker/ytmp3 && docker compose build --pull && docker compose up -d
@@ -150,6 +151,54 @@ Local install: run `npm run setup -Update` (PowerShell) or download a newer `bin
 If YouTube answers *"Sign in to confirm you're not a bot"* even after an update, that IP is
 being challenged. It usually clears in a few hours on a residential connection; on cloud
 hosts it never does — which is exactly why this app runs at home.
+
+---
+
+## Automatic morning repair (systemd timer)
+
+Every day at **06:00 Europe/Bucharest** (± 5 min jitter) the NAS runs
+`scripts/nightly-maintenance.sh` through `ytmp3-maintenance.timer`:
+
+1. makes sure the container is healthy (starts it if it is not);
+2. converts a real 19-second YouTube video at 320 kbps and checks that a real MP3 came back;
+3. compares the installed yt-dlp with the latest GitHub release;
+4. if a newer release exists — or the self-test failed — rebuilds the image with that exact
+   yt-dlp tag, restarts it, and repeats the self-test;
+5. if the rebuilt image fails the test, **rolls back** to the previous image and re-tests;
+6. writes `data/maintenance.json` with `ok`, `degraded` (rollback worked) or `failed`, plus
+   the versions and duration.
+
+The last result is shown at the bottom of the converter page and served at
+`/api/maintenance`, so there is no silent failure.
+
+Install (already done on this NAS):
+
+```bash
+scp scripts/systemd/ytmp3-maintenance.service \
+    scripts/systemd/ytmp3-maintenance.timer nas-ts:/tmp/
+ssh nas-ts 'sudo cp /tmp/ytmp3-maintenance.* /etc/systemd/system/ \
+  && sudo systemctl daemon-reload \
+  && sudo systemctl enable --now ytmp3-maintenance.timer'
+```
+
+Useful commands:
+
+```bash
+systemctl list-timers ytmp3-maintenance.timer        # next run
+sudo systemctl start ytmp3-maintenance.service       # run it now
+journalctl -u ytmp3-maintenance.service -n 50 --no-pager
+tail -n 50 /home/vinteralex24/docker/ytmp3/data/maintenance.log
+curl -s http://127.0.0.1:6681/api/maintenance | jq
+```
+
+Why not n8n? n8n is great at scheduling HTTP calls, but this repair needs **Docker on the
+host** (build a new image, restart it, roll it back). A systemd timer runs as root on the
+NAS, needs no extra service, survives n8n being down, and logs to the journal. The script
+also takes a lock, so a manual run cannot collide with the timer.
+
+The rebuild is keyed on the yt-dlp release tag (`ARG YTDLP_VERSION` in the Dockerfile), not
+just "latest", so the image really contains the version that was tested and the job can
+tag the previous image for rollback.
 
 ---
 
