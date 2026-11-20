@@ -159,7 +159,7 @@ export function createApp({
   app.use(`${base}/api`, api);
 
   // ------------------------------------------------------------- static site
-  app.use(base || '/', express.static(webDir, { index: 'index.html', maxAge: '1h' }));
+  app.use(base || '/', express.static(webDir, { index: 'index.html', maxAge: 0, etag: true }));
 
   if (base) {
     app.get(base, (_req, res) => res.redirect(301, `${base}/`));

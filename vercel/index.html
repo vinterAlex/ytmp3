@@ -84,12 +84,12 @@
       <p class="sub">Your private YouTube → MP3 converter.<br />320 kbps, no ads, no waiting rooms.</p>
 
       <div class="card">
-        <a class="cta" id="open" href="http://nas.tailda8510.ts.net:6680/">
+        <a class="cta" id="open" href="http://nas.tailda8510.ts.net:6681/">
           <span class="dot" aria-hidden="true"></span> Open the converter
         </a>
 
         <div class="url-row">
-          <span class="url" id="target">http://nas.tailda8510.ts.net:6680/</span>
+          <span class="url" id="target">http://nas.tailda8510.ts.net:6681/</span>
           <button class="copy" id="copy" type="button">Copy</button>
         </div>
 
@@ -109,7 +109,7 @@
 
     <script>
       const params = new URLSearchParams(location.search);
-      const target = params.get("host") || "http://nas.tailda8510.ts.net:6680/";
+      const target = params.get("host") || "http://nas.tailda8510.ts.net:6681/";
       document.getElementById("open").href = target;
       document.getElementById("target").textContent = target;
       document.getElementById("copy").addEventListener("click", async () => {

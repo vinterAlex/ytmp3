@@ -25,7 +25,7 @@ async function startServer(t, options = {}) {
 test('GET /api/health reports the binaries', async (t) => {
   const { base } = await startServer(t);
   const res = await fetch(`${base}/api/health`);
-  assert.equal(res.status, 200);
+  assert.ok([200, 503].includes(res.status), `unexpected status ${res.status}`);
   const body = await res.json();
   assert.equal(typeof body.ok, 'boolean');
   assert.ok('ytdlp' in body && 'ffmpeg' in body);

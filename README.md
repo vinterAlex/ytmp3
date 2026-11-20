@@ -7,9 +7,9 @@ a home server, reached over Tailscale.
 ![status](https://img.shields.io/badge/tests-unit%20%2B%20server%20%2B%20e2e-43d17c)
 
 - **Local UI:** <http://localhost:8080>
-- **On the tailnet:** <http://nas.tailda8510.ts.net:6680/>
+- **On the tailnet:** <http://nas.tailda8510.ts.net:6681/>
 - **Homepage card:** *Media → ytmp3* on <http://homepage.tailscale>
-- **Vercel launcher:** see [Vercel](#vercel) — conversion runs at home, not in the cloud
+- **Vercel launcher:** <https://ytmp3-vinter-alexs-projects.vercel.app/>
 
 ---
 
@@ -33,7 +33,7 @@ audibly identical to the 320 kbps file and downloads faster. Files are always 44
 | Encode | ffmpeg → libmp3lame, `-b:a 320k`, `-ar 44100`, metadata + cover art |
 | UI | vanilla HTML/CSS/JS, mobile friendly, installable (web manifest) |
 | Jobs | in-memory queue, max 2 at once, files auto-deleted after 6 h |
-| Deploy | Docker on the NAS, port 6680 |
+| Deploy | Docker on the NAS, port 6681 |
 
 Everything is in `src/` (~600 lines), `web/` and `tests/`.
 
@@ -87,11 +87,14 @@ Local run on Windows 11 / Node 22:
 
 ```
 # npm test
-# tests 15 / pass 15 / fail 0
+# tests 15 / pass 15 / fail 0   (9 unit + 6 server)
 
 # npm run test:integration
 ok 1 - converts a real YouTube video to a 320 kbps MP3 through the API
 # pass 1 / fail 0
+
+# npm run test:all
+# tests 16 / pass 16 / fail 0
 ```
 
 The integration test uses ["Me at the zoo"](https://www.youtube.com/watch?v=jNQXAC9IVRw)
@@ -127,10 +130,11 @@ scp -r src web nas:/home/vinteralex24/docker/ytmp3/
 ssh nas 'cd /home/vinteralex24/docker/ytmp3 && docker compose up -d --build'
 ```
 
-Then open <http://nas.tailda8510.ts.net:6680/> (or `http://100.125.75.43:6680/` on the LAN).
+Then open <http://nas.tailda8510.ts.net:6681/> (or `http://100.125.75.43:6681/` on the LAN).
 
-The Homepage card in `services.yaml` points at that URL and uses the same address as its
-`siteMonitor`, so the status dot works without any Nginx Proxy Manager changes.
+The Homepage card (`Media → ytmp3`) points at `http://100.125.75.43:6681/` and uses the
+same address as its `siteMonitor`, so the status dot works without any Nginx Proxy Manager
+changes. Host port **6681** was chosen because 6680 is already the lottery app on the NAS.
 
 ### Updating yt-dlp
 
@@ -151,7 +155,8 @@ hosts it never does — which is exactly why this app runs at home.
 
 ## Vercel
 
-`vercel.json` deploys a small **launcher page** to Vercel. It links to the NAS converter.
+Live at <https://ytmp3-vinter-alexs-projects.vercel.app/>. `vercel.json` builds the small
+**launcher page** in `vercel/index.html`, which links to the NAS converter.
 
 Why not the full app? Two hard limits:
 
@@ -162,6 +167,11 @@ Why not the full app? Two hard limits:
 
 So the honest setup is: **Vercel = bookmark page, NAS = converter**. The launcher accepts
 `?host=https://…` to point somewhere else.
+
+This deployment was created from the built page, not from the Git repo: Vercel's GitHub
+app on this account cannot see the private `ytmp3` repository. To make every push deploy
+automatically, open the project on vercel.com → *Settings → Git* and connect
+`vinterAlex/ytmp3` (or make the repo public and re-import it).
 
 ```bash
 npx vercel --prod      # from this repo

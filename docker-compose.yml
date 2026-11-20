@@ -4,7 +4,7 @@ services:
     container_name: ytmp3
     restart: unless-stopped
     ports:
-      - "6680:6680"
+      - "6681:6680"
     environment:
       - PORT=6680
       - DOWNLOAD_DIR=/data/downloads
