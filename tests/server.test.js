@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+
+import { createApp } from '../src/server.js';
+
+async function startServer(t, options = {}) {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ytmp3-test-'));
+  const app = createApp({ downloadDir: dir, ...options });
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  const { port } = server.address();
+  const base = `http://127.0.0.1:${port}`;
+  t.after(async () => {
+    app.locals.manager.stop();
+    await new Promise((resolve) => server.close(resolve));
+    await fs.rm(dir, { recursive: true, force: true });
+  });
+  return { base, app };
+}
+
+test('GET /api/health reports the binaries', async (t) => {
+  const { base } = await startServer(t);
+  const res = await fetch(`${base}/api/health`);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(typeof body.ok, 'boolean');
+  assert.ok('ytdlp' in body && 'ffmpeg' in body);
+});
+
+test('POST /api/info rejects a non-YouTube link', async (t) => {
+  const { base } = await startServer(t);
+  const res = await fetch(`${base}/api/info`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ url: 'https://vimeo.com/123' }),
+  });
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.match(body.error, /YouTube/i);
+});
+
+test('POST /api/convert validates quality and URL', async (t) => {
+  const { base } = await startServer(t);
+
+  const badUrl = await fetch(`${base}/api/convert`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ url: 'not a link' }),
+  });
+  assert.equal(badUrl.status, 400);
+
+  const badQuality = await fetch(`${base}/api/convert`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ url: 'https://youtu.be/dQw4w9WgXcQ', quality: '999' }),
+  });
+  assert.equal(badQuality.status, 400);
+});
+
+test('unknown jobs return 404 JSON', async (t) => {
+  const { base } = await startServer(t);
+  const job = await fetch(`${base}/api/jobs/does-not-exist`);
+  assert.equal(job.status, 404);
+
+  const file = await fetch(`${base}/api/jobs/does-not-exist/file`);
+  assert.equal(file.status, 404);
+});
+
+test('the UI is served at the root', async (t) => {
+  const { base } = await startServer(t);
+  const res = await fetch(`${base}/`);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /Convert to MP3/);
+});
+
+test('BASE_PATH mounts the UI and API under a prefix', async (t) => {
+  const { base } = await startServer(t, { basePath: '/mp3' });
+
+  const root = await fetch(`${base}/`);
+  assert.equal(root.status, 404);
+
+  const page = await fetch(`${base}/mp3/`);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /ytmp3/);
+
+  const health = await fetch(`${base}/mp3/api/health`);
+  assert.equal(health.status, 200);
+
+  const redirect = await fetch(`${base}/mp3`, { redirect: 'manual' });
+  assert.equal(redirect.status, 301);
+  assert.equal(redirect.headers.get('location'), '/mp3/');
+});

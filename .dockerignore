@@ -1,0 +1,10 @@
+node_modules
+bin
+downloads
+data
+.git
+.gitignore
+.vercel
+tests
+README.md
+*.log

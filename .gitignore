@@ -1,0 +1,7 @@
+node_modules/
+bin/
+downloads/
+data/
+.vercel/
+.env
+*.log

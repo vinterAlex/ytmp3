@@ -1,0 +1,15 @@
+services:
+  ytmp3:
+    build: .
+    container_name: ytmp3
+    restart: unless-stopped
+    ports:
+      - "6680:6680"
+    environment:
+      - PORT=6680
+      - DOWNLOAD_DIR=/data/downloads
+      - MAX_CONCURRENT=2
+      - JOB_TTL_MS=21600000
+      - TZ=Europe/Bucharest
+    volumes:
+      - ./data:/data
