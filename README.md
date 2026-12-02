@@ -226,9 +226,10 @@ push automatically:
 npx vercel --prod      # from this repo
 ```
 
-The launcher page includes **Vercel Web Analytics** (page views plus `open_converter` and
-`copy_converter_url` events). It only measures visits to the Vercel page — the NAS
-converter itself is not on Vercel and is not tracked by it.
+The launcher page includes **Vercel Web Analytics** (page views). It also sends
+`open_converter` and `copy_converter_url` events, but Vercel only displays custom events on
+the Pro plan. It only measures visits to the Vercel page — the NAS converter itself is not
+on Vercel and is not tracked by it.
 
 ---
 
