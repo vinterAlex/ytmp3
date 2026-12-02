@@ -217,10 +217,11 @@ Why not the full app? Two hard limits:
 So the honest setup is: **Vercel = bookmark page, NAS = converter**. The launcher accepts
 `?host=https://…` to point somewhere else.
 
-This deployment was created from the built page, not from the Git repo, because Vercel's
-GitHub app on this account originally could not see the private `ytmp3` repository. The
-repository is public now, so it can be connected under *Settings → Git* to deploy every
-push automatically:
+This project is connected to the public `vinterAlex/ytmp3` repository, so every push to
+`main` deploys automatically. The first deployment was built from the page directly because
+Vercel's GitHub app originally could not see the private repository; that is fixed now.
+
+Or deploy manually:
 
 ```bash
 npx vercel --prod      # from this repo
