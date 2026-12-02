@@ -7,6 +7,11 @@
     <meta name="description" content="Launcher for the personal YouTube to MP3 converter running on the home server." />
     <meta name="theme-color" content="#0b0d12" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ff4d4d'/%3E%3Cpath d='M26 44V22l18-3v19' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21' cy='44' r='5' fill='%23fff'/%3E%3Ccircle cx='39' cy='38' r='5' fill='%23fff'/%3E%3C/svg%3E" />
+    <!-- Vercel Web Analytics: counts visits to this launcher page, not NAS conversions. -->
+    <script>
+      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
     <style>
       :root {
         --bg: #0b0d12;
@@ -112,7 +117,11 @@
       const target = params.get("host") || "http://nas.tailda8510.ts.net:6681/";
       document.getElementById("open").href = target;
       document.getElementById("target").textContent = target;
+      document.getElementById("open").addEventListener("click", () => {
+        if (typeof window.va === "function") window.va("event", { name: "open_converter" });
+      });
       document.getElementById("copy").addEventListener("click", async () => {
+        if (typeof window.va === "function") window.va("event", { name: "copy_converter_url" });
         try {
           await navigator.clipboard.writeText(target);
           document.getElementById("copy").textContent = "Copied";

@@ -217,14 +217,18 @@ Why not the full app? Two hard limits:
 So the honest setup is: **Vercel = bookmark page, NAS = converter**. The launcher accepts
 `?host=https://…` to point somewhere else.
 
-This deployment was created from the built page, not from the Git repo: Vercel's GitHub
-app on this account cannot see the private `ytmp3` repository. To make every push deploy
-automatically, open the project on vercel.com → *Settings → Git* and connect
-`vinterAlex/ytmp3` (or make the repo public and re-import it).
+This deployment was created from the built page, not from the Git repo, because Vercel's
+GitHub app on this account originally could not see the private `ytmp3` repository. The
+repository is public now, so it can be connected under *Settings → Git* to deploy every
+push automatically:
 
 ```bash
 npx vercel --prod      # from this repo
 ```
+
+The launcher page includes **Vercel Web Analytics** (page views plus `open_converter` and
+`copy_converter_url` events). It only measures visits to the Vercel page — the NAS
+converter itself is not on Vercel and is not tracked by it.
 
 ---
 
@@ -232,7 +236,8 @@ npx vercel --prod      # from this repo
 
 - Personal use only. Downloading YouTube content can violate YouTube's Terms of Service
   and local copyright rules; only keep content you have the rights to.
-- No accounts, no database, no analytics. Files live in `DOWNLOADS/` for 6 hours.
+- No accounts, no database. Files live in `DOWNLOADS/` for 6 hours. The NAS app has no
+  analytics; only the static Vercel launcher page counts visits.
 - Cancelling a job kills the child process and deletes its folder.
 - The MP3 is streamed to the browser; nothing is uploaded anywhere.
 - The UI supports installing to the home screen (manifest + icon).
